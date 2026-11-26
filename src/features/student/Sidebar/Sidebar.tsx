@@ -8,6 +8,7 @@ const destinations = [
   ["/student", "Overview"],
   ["/student/courses", "My Courses"],
   ["/student/progress", "Learning Progress"],
+  ["/student/assessment", "Assessment"],
   ["/student/certificates", "Certificates"],
   ["/student/payments", "Payment History"],
 ] as const;

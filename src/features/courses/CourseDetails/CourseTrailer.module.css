@@ -1,0 +1,24 @@
+.card {
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 1rem;
+  background: var(--white);
+}
+.heading { padding: 1rem 1.1rem .85rem; }
+.heading h2 { margin: 0; font-size: 1.05rem; letter-spacing: -.02em; }
+.heading p { margin: .3rem 0 0; color: var(--muted); font-size: .78rem; line-height: 1.45; }
+.video {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  background: #071c2e;
+  object-fit: contain;
+}
+.caption {
+  margin: 0;
+  padding: .8rem 1.1rem 1rem;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-size: .78rem;
+  line-height: 1.5;
+}

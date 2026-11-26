@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import Login, { type LoginValues } from "../Login/Login";
 import Register from "../Register/Register";
 import { demoAccounts, demoPassword, findDemoAccount, type DemoAccount } from "../demoAccounts";
+import { safeNextPath, startStudentSession } from "../session";
 import styles from "./AuthPage.module.css";
 
 type Mode = "login" | "register";
@@ -25,12 +26,22 @@ export default function AuthPage() {
     setMode("login");
   }
 
+  function destination(fallback: string) {
+    return safeNextPath(new URLSearchParams(window.location.search).get("next")) ?? fallback;
+  }
+
   async function signIn(values: LoginValues) {
     const account = findDemoAccount(values.email, values.password);
     if (!account) {
       throw new Error("Those details do not match a demo account. Use one of the accounts below.");
     }
-    router.push(account.href);
+    startStudentSession(account.email, account.role);
+    router.push(destination(account.href));
+  }
+
+  async function register() {
+    startStudentSession("new-learner@rsl.test");
+    router.push(destination("/student"));
   }
 
   return (
@@ -87,6 +98,7 @@ export default function AuthPage() {
             </>
           ) : (
             <Register
+              onSubmit={register}
               onLogin={() => switchMode("login")}
               termsHref="/about-us#terms"
               privacyHref="/about-us#privacy"

@@ -1,59 +1,64 @@
+"use client";
+
 import Link from "next/link";
-import { learningRecords } from "../data/mockStudentData";
+import { percent, useStudentRecords } from "../useStudentRecords";
 import ui from "../LearningContent.module.css";
 import styles from "./MyCourses.module.css";
 
-const percent = (completed: number, total: number) =>
-  total > 0 ? Math.round((completed / total) * 100) : 0;
-
 export default function MyCourses() {
+  const { records, loading, error } = useStudentRecords();
+
   return (
     <div className={ui.page}>
       <header className={styles.header}>
         <h1>My Courses</h1>
         <p className={styles.intro}>
-          Browse the sample enrollments and open the existing classroom preview.
+          Your enrolled courses stay here after you leave. Open a lesson to continue where you stopped.
         </p>
       </header>
 
-      {learningRecords.length === 0 ? (
+      {error && <p role="alert">{error}</p>}
+
+      {loading ? (
+        <p role="status">Loading your courses…</p>
+      ) : records.length === 0 ? (
         <div className={styles.empty}>
           <h2>No courses yet</h2>
-          <p>No sample courses are enrolled.</p>
+          <p>Enroll in a course and it will appear here.</p>
           <Link className={`${ui.link} ${styles.primary}`} href="/courses">
             Browse the full catalogue
           </Link>
         </div>
       ) : (
         <ul role="list" className={`${ui.rows} ${styles.grid}`}>
-          {learningRecords.map(record => {
-            const pct = percent(record.completed, record.total);
-            const isDone = record.total > 0 && record.completed >= record.total;
-            const progressId = `course-progress-${record.courseId}`;
+          {records.map(({ course, enrollment }) => {
+            const pct = percent(enrollment.completed, enrollment.total);
+            const isDone = enrollment.total > 0 && enrollment.completed >= enrollment.total;
+            const progressId = `course-progress-${course.id}`;
 
             return (
-              <li key={record.courseId} className={styles.course}>
+              <li key={course.id} className={styles.course}>
                 <div className={styles.body}>
                   <div className={styles.titleRow}>
-                    <h2>{record.course.title}</h2>
+                    <h2>{course.title}</h2>
                     <span className={`${styles.badge} ${isDone ? styles.badgeDone : ""}`}>
                       {isDone ? "Completed" : "In progress"}
                     </span>
                   </div>
 
-                  <p className={styles.objective}>{record.course.objective}</p>
+                  <p className={styles.objective}>{course.objective}</p>
                 </div>
 
                 <div className={styles.progressBlock}>
                   <label htmlFor={progressId}>
-                    {record.completed} of {record.total} sample steps completed
+                    {enrollment.completed} of {enrollment.total} steps completed
                   </label>
                   <div className={styles.progressRow}>
                     <progress
                       id={progressId}
                       className={`${ui.progress} ${styles.bar}`}
-                      value={record.completed}
-                      max={record.total}
+                      value={enrollment.completed}
+                      max={enrollment.total}
                     />
                     <span className={styles.pct} aria-hidden="true">
                       {pct}%
@@ -64,15 +69,15 @@ export default function MyCourses() {
                 <div className={`${ui.actions} ${styles.actions}`}>
                   <Link
                     className={`${ui.link} ${styles.primary}`}
-                    href={`/courses/${record.courseId}/learn`}
-                    aria-label={`Continue Learning: ${record.course.title}`}
+                    href={`/student?course=${course.id}`}
+                    aria-label={`Continue Learning: ${course.title}`}
                   >
                     Continue Learning
                   </Link>
                   <Link
                     className={`${ui.link} ${styles.secondary}`}
-                    href={`/courses/${record.courseId}`}
-                    aria-label={`Course overview: ${record.course.title}`}
+                    href={`/courses/${course.id}`}
+                    aria-label={`Course overview: ${course.title}`}
                   >
                     Course overview
                   </Link>

@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 675" role="img" aria-labelledby="title">
+  <title id="title">Intermediate Rwanda Sign Language course thumbnail</title>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#123c52"/>
+      <stop offset="1" stop-color="#137d76"/>
+    </linearGradient>
+    <linearGradient id="glow" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#a9efe1" stop-opacity=".85"/>
+      <stop offset="1" stop-color="#a9efe1" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <rect width="1200" height="675" fill="url(#bg)"/>
+  <circle cx="1000" cy="120" r="250" fill="#ffffff" opacity=".05"/>
+  <circle cx="1120" cy="570" r="175" fill="#ffffff" opacity=".04"/>
+  <path d="M0 520C190 455 315 545 500 495S820 390 1200 470V675H0Z" fill="#082b3e" opacity=".72"/>
+  <path d="M0 545C205 485 330 570 515 520S840 420 1200 495" fill="none" stroke="url(#glow)" stroke-width="3"/>
+  <g fill="none" stroke="#c8f6ec" stroke-width="10" stroke-linecap="round" opacity=".72">
+    <path d="M955 260v140"/>
+    <path d="M955 295c38-34 76-18 76 16s-28 48-76 44"/>
+    <path d="M955 332c-38-34-76-18-76 16s28 48 76 44"/>
+    <path d="M955 400v58"/>
+  </g>
+  <text x="72" y="104" fill="#c8f6ec" font-family="Arial, Helvetica, sans-serif" font-size="28" font-weight="700" letter-spacing="7">RSL-ELP</text>
+  <rect x="72" y="146" width="92" height="6" fill="#c8f6ec"/>
+  <text x="72" y="285" fill="#ffffff" font-family="Arial, Helvetica, sans-serif" font-size="70" font-weight="700">Intermediate</text>
+  <text x="72" y="370" fill="#ffffff" font-family="Arial, Helvetica, sans-serif" font-size="70" font-weight="700">Rwanda Sign Language</text>
+  <rect x="72" y="420" width="204" height="46" rx="23" fill="#c8f6ec" opacity=".2" stroke="#c8f6ec" stroke-opacity=".55"/>
+  <text x="96" y="450" fill="#effffc" font-family="Arial, Helvetica, sans-serif" font-size="22" font-weight="700" letter-spacing="2">INTERMEDIATE</text>
+</svg>

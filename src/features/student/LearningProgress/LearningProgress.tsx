@@ -1,26 +1,30 @@
+"use client";
+
 import Link from "next/link";
-import { learningRecords } from "../data/mockStudentData";
+import { percent, useStudentRecords } from "../useStudentRecords";
 import ui from "../LearningContent.module.css";
 import styles from "./LearningProgress.module.css";
 
-const percent = (completed: number, total: number) =>
-  total > 0 ? Math.round((completed / total) * 100) : 0;
-
 export default function LearningProgress() {
-  const totalSteps = learningRecords.reduce((sum, r) => sum + r.total, 0);
-  const completedSteps = learningRecords.reduce((sum, r) => sum + r.completed, 0);
-  const remainingSteps = totalSteps - completedSteps;
+  const { records, loading, error } = useStudentRecords();
+
+  const totalSteps = records.reduce((sum, record) => sum + record.enrollment.total, 0);
+  const completedSteps = records.reduce((sum, record) => sum + record.enrollment.completed, 0);
+  const remainingSteps = Math.max(totalSteps - completedSteps, 0);
   const overall = percent(completedSteps, totalSteps);
+  const inProgress = records.filter((record) => record.enrollment.completed < record.enrollment.total).length;
 
   return (
     <div className={ui.page}>
       <header className={styles.header}>
         <h1>Learning Progress</h1>
         <p className={styles.intro}>
-          These sample records are fixed. Interactions in the classroom preview reset on reload and
-          do not update this summary.
+          Progress updates as you move through lessons in your student dashboard and stays saved here.
         </p>
       </header>
+
+      {error && <p role="alert">{error}</p>}
+      {loading && <p role="status">Loading your progress…</p>}
 
       <section aria-labelledby="progress-summary" className={styles.summary}>
         <h2 id="progress-summary" className={styles.visuallyHidden}>
@@ -33,7 +37,7 @@ export default function LearningProgress() {
           </div>
           <div className={styles.stat}>
             <dt>Courses in progress</dt>
-            <dd className={styles.statValue}>{learningRecords.length}</dd>
+            <dd className={styles.statValue}>{inProgress}</dd>
           </div>
           <div className={styles.stat}>
             <dt>Steps completed</dt>
@@ -49,16 +53,16 @@ export default function LearningProgress() {
       </section>
 
       <ul role="list" className={`${ui.rows} ${styles.list}`}>
-        {learningRecords.map(record => {
-          const pct = percent(record.completed, record.total);
-          const remaining = record.total - record.completed;
+        {records.map(({ course, enrollment }) => {
+          const pct = percent(enrollment.completed, enrollment.total);
+          const remaining = Math.max(enrollment.total - enrollment.completed, 0);
           const isDone = remaining === 0;
-          const progressId = `student-progress-${record.courseId}`;
+          const progressId = `student-progress-${course.id}`;
 
           return (
-            <li key={record.courseId} className={styles.record}>
+            <li key={course.id} className={styles.record}>
               <div className={styles.recordHead}>
-                <h2>{record.course.title}</h2>
+                <h2>{course.title}</h2>
                 <span className={`${styles.badge} ${isDone ? styles.badgeDone : ""}`}>
                   {isDone ? "Completed" : "In progress"}
                 </span>
@@ -66,14 +70,14 @@ export default function LearningProgress() {
 
               <div className={styles.progressBlock}>
                 <label htmlFor={progressId}>
-                  {record.completed} of {record.total} sample steps completed
+                  {enrollment.completed} of {enrollment.total} steps completed
                 </label>
                 <div className={styles.progressRow}>
                   <progress
                     id={progressId}
                     className={`${ui.progress} ${styles.bar}`}
-                    value={record.completed}
-                    max={record.total}
+                    value={enrollment.completed}
+                    max={enrollment.total}
                   />
                   <span className={styles.pct} aria-hidden="true">
                     {pct}%
@@ -84,20 +88,20 @@ export default function LearningProgress() {
               <dl className={styles.meta}>
                 <div>
                   <dt>Remaining</dt>
-                  <dd>{remaining} sample steps</dd>
+                  <dd>{remaining} steps</dd>
                 </div>
                 <div>
                   <dt>Assessment</dt>
-                  <dd>{record.assessment}</dd>
+                  <dd>{enrollment.assessmentCompleted ? "Attempt recorded" : "Not started"}</dd>
                 </div>
               </dl>
 
               <Link
                 className={`${ui.link} ${styles.action}`}
-                href={`/courses/${record.courseId}/learn`}
-                aria-label={`Open assessment preview in classroom: ${record.course.title}`}
+                href={`/student?course=${course.id}`}
+                aria-label={`Open lesson: ${course.title}`}
               >
-                Open assessment preview in classroom
+                Open lesson
               </Link>
             </li>
           );
@@ -105,8 +109,7 @@ export default function LearningProgress() {
       </ul>
 
       <p className={styles.hint}>
-        In the classroom, select <strong>Review and assessment</strong> to try the sample question.
-        Use Back to return here.
+        Need a quiz? Open <Link href="/student/assessment">Assessment</Link> from the student dashboard.
       </p>
     </div>
   );

@@ -1,0 +1,51 @@
+.shell {
+  max-width: var(--content-width);
+  margin-inline: auto;
+  padding: clamp(1.5rem, 4vw, 3.5rem) var(--gutter) clamp(4rem, 8vw, 8rem);
+}
+.breadcrumbs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .45rem .8rem;
+  align-items: baseline;
+  margin: 0 0 clamp(1.5rem, 3vw, 2.75rem);
+  font-size: .875rem;
+}
+.breadcrumbs a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  color: var(--deep-teal);
+  text-underline-offset: .22em;
+  font-weight: 650;
+}
+.breadcrumbs span { color: var(--muted); }
+.pageGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(17rem, 23rem);
+  gap: clamp(1.5rem, 4vw, 3.5rem);
+  align-items: start;
+  border-top: 1px solid var(--line);
+  padding-top: clamp(1.5rem, 3vw, 2.5rem);
+}
+.main { min-width: 0; }
+.aside { position: sticky; top: 1.5rem; display: grid; gap: 1rem; }
+.enrollmentCard {
+  padding: 1.15rem;
+  border: 1px solid var(--line);
+  border-radius: .85rem;
+  background: var(--white);
+}
+.enrollmentCard h2 { margin: 0; font-size: 1.05rem; letter-spacing: -.02em; }
+.enrollmentCard dl { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .9rem; margin: 1rem 0 0; }
+.enrollmentCard dt { color: var(--muted); font-size: .7rem; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; }
+.enrollmentCard dd { margin: .3rem 0 0; font-size: .88rem; font-weight: 700; }
+.enrollmentCard p { margin: 1rem 0 0; color: var(--muted); font-size: .82rem; line-height: 1.55; }
+
+@media (width < 60rem) {
+  .pageGrid { grid-template-columns: minmax(0, 1fr); }
+  .aside { position: static; order: -1; }
+}
+@media (width < 30rem) {
+  .enrollmentCard dl { grid-template-columns: minmax(0, 1fr); }
+}

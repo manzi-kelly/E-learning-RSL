@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 675" role="img" aria-labelledby="title">
+  <title id="title">RSL for Parents and Families course thumbnail</title>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#103b44"/>
+      <stop offset="1" stop-color="#1c7c70"/>
+    </linearGradient>
+    <linearGradient id="glow" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#d5f5c8" stop-opacity=".85"/>
+      <stop offset="1" stop-color="#d5f5c8" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <rect width="1200" height="675" fill="url(#bg)"/>
+  <circle cx="1010" cy="115" r="250" fill="#ffffff" opacity=".05"/>
+  <circle cx="1120" cy="565" r="180" fill="#ffffff" opacity=".04"/>
+  <path d="M0 520C190 455 315 545 500 495S820 390 1200 470V675H0Z" fill="#0a2f34" opacity=".72"/>
+  <path d="M0 545C205 485 330 570 515 520S840 420 1200 495" fill="none" stroke="url(#glow)" stroke-width="3"/>
+  <g fill="none" stroke="#e1f8d7" stroke-width="10" stroke-linecap="round" opacity=".72">
+    <path d="M950 265v135"/>
+    <path d="M950 300c34-31 68-18 68 14s-25 45-68 41"/>
+    <path d="M950 335c-34-31-68-18-68 14s25 45 68 41"/>
+    <path d="M950 400v58"/>
+  </g>
+  <text x="72" y="104" fill="#e1f8d7" font-family="Arial, Helvetica, sans-serif" font-size="28" font-weight="700" letter-spacing="7">RSL-ELP</text>
+  <rect x="72" y="146" width="92" height="6" fill="#e1f8d7"/>
+  <text x="72" y="285" fill="#ffffff" font-family="Arial, Helvetica, sans-serif" font-size="72" font-weight="700">RSL for Parents</text>
+  <text x="72" y="370" fill="#ffffff" font-family="Arial, Helvetica, sans-serif" font-size="72" font-weight="700">and Families</text>
+  <rect x="72" y="420" width="142" height="46" rx="23" fill="#e1f8d7" opacity=".2" stroke="#e1f8d7" stroke-opacity=".55"/>
+  <text x="96" y="450" fill="#f7ffef" font-family="Arial, Helvetica, sans-serif" font-size="22" font-weight="700" letter-spacing="2">FAMILY</text>
+</svg>
