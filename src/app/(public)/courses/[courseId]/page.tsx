@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 import { findCourse } from "@/src/features/courses/courseData";
-import { CourseDetails } from "@/src/features/courses/CourseDetails/CourseDetails";
+import { CourseDetailsPage } from "@/src/features/courses/CourseDetails/CourseDetailsPage";
 
 export async function generateMetadata({ params }: PageProps<"/courses/[courseId]">) {
   const course = findCourse((await params).courseId);
@@ -9,7 +9,7 @@ export async function generateMetadata({ params }: PageProps<"/courses/[courseId
 }
 
 export default async function CoursePage({ params }: PageProps<"/courses/[courseId]">) {
-  const course = findCourse((await params).courseId);
-  if (!course) notFound();
-  return <CourseDetails course={course} />;
+  const { courseId } = await params;
+  if (!findCourse(courseId)) notFound();
+  return <CourseDetailsPage key={courseId} courseId={courseId} />;
 }

@@ -1,9 +1,14 @@
 import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
 import { join } from "node:path";
-import { courses, findCourse, type Course, type CourseId } from "../courseData";
+import { activityCount, courses, findCourse, type Course, type CourseId } from "../courseData";
 import { learningRecords, studentName } from "@/src/features/student/data/mockStudentData";
 import type { StudentCourseRecord } from "@/src/features/student/types/student";
-import type { CourseReview, CourseStateResponse, EnrollmentState } from "../types/courseState";
+import type {
+  CourseDiscussion,
+  CourseReview,
+  CourseStateResponse,
+  EnrollmentState,
+} from "../types/courseState";
 
 const DEMO_LEARNER_ID = "sample-student-02";
 const DATA_DIRECTORY = join(process.cwd(), ".data");
@@ -21,6 +26,8 @@ type StoredEnrollment = {
 type Store = {
   enrollments: Partial<Record<CourseId, Record<string, StoredEnrollment>>>;
   reviews: CourseReview[];
+  /** Course-scoped discussion posts. No seeded posts are created. */
+  discussions: CourseDiscussion[];
 };
 
 function createSeedStore(): Store {
@@ -39,7 +46,7 @@ function createSeedStore(): Store {
     };
   }
 
-  return { enrollments, reviews: [] };
+  return { enrollments, reviews: [], discussions: [] };
 }
 
 async function readStore(): Promise<Store> {
@@ -50,6 +57,7 @@ async function readStore(): Promise<Store> {
     return {
       enrollments: parsed.enrollments ?? {},
       reviews: Array.isArray(parsed.reviews) ? parsed.reviews : [],
+      discussions: Array.isArray(parsed.discussions) ? parsed.discussions : [],
     };
   } catch {
     return createSeedStore();
@@ -121,10 +129,11 @@ function buildState(course: Course, store: Store): CourseStateResponse {
   return {
     enrollment,
     stats: {
-      enrolledLearners: Object.keys(store.enrollments[course.id] ?? {}).length,
+      enrolledLearners: Object.values(store.enrollments[course.id] ?? {}).filter(isEnrolled).length,
       reviewCount: reviews.length,
       averageRating,
       moduleCount: course.modules.length,
+      activityCount: activityCount(course),
     },
     reviews,
   };
@@ -248,6 +257,50 @@ export async function addCourseReview(
     store.reviews.push(review);
 
     return { ok: true, state: buildState(course, store), review } as const;
+  });
+}
+
+/** Discussion posts are always filtered by the canonical course ID. */
+export async function getCourseDiscussions(courseIdOrSlug: string): Promise<CourseDiscussion[] | null> {
+  const course = findCourse(courseIdOrSlug);
+  if (!course) return null;
+
+  const store = await readStore();
+  return store.discussions
+    .filter((discussion) => discussion.courseId === course.id)
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+}
+
+export async function addCourseDiscussion(
+  courseIdOrSlug: string,
+  author: string,
+  message: string,
+): Promise<
+  | { ok: true; discussion: CourseDiscussion }
+  | { ok: false; reason: "not-found" | "not-enrolled" | "invalid-author" | "invalid-message" }
+> {
+  const course = findCourse(courseIdOrSlug);
+  if (!course) return { ok: false, reason: "not-found" };
+
+  const cleanAuthor = author.trim();
+  const cleanMessage = message.trim();
+  if (!cleanAuthor || cleanAuthor.length > 80) return { ok: false, reason: "invalid-author" };
+  if (!cleanMessage || cleanMessage.length > 1200) return { ok: false, reason: "invalid-message" };
+
+  return withStore((store) => {
+    if (!store.enrollments[course.id]?.[DEMO_LEARNER_ID]?.enrolled) {
+      return { ok: false, reason: "not-enrolled" } as const;
+    }
+
+    const discussion: CourseDiscussion = {
+      id: `discussion-${course.id}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+      courseId: course.id,
+      author: cleanAuthor,
+      message: cleanMessage,
+      createdAt: new Date().toISOString(),
+    };
+    store.discussions.push(discussion);
+    return { ok: true, discussion } as const;
   });
 }
 
