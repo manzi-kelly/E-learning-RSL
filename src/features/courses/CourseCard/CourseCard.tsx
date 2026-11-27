@@ -14,12 +14,15 @@ export function CourseCard({
   course,
   enrollmentCount,
   personalStatus,
+  showEnrollment = true,
 }: {
   course: Course;
   /** Total enrolled learners from the existing enrollment data. */
   enrollmentCount?: number | null;
   /** Current learner's enrollment status, intentionally separate from the count. */
   personalStatus?: CourseEnrollmentView;
+  /** Show the enrollment count in the card footer. Defaults to true. */
+  showEnrollment?: boolean;
 }) {
   const description =
     course.objective?.trim() ||
@@ -62,24 +65,28 @@ export function CourseCard({
       </div>
 
       <div className={styles.footer}>
-        <span className={styles.learners}>
-          <svg className={styles.usersIcon} viewBox="0 0 20 20" fill="none" aria-hidden="true">
-            <circle cx="7" cy="6.75" r="2.75" stroke="currentColor" strokeWidth="1.5" />
-            <path
-              d="M2.5 16.25c0-2.35 2.02-4.25 4.5-4.25s4.5 1.9 4.5 4.25"
-              stroke="currentColor"
-              strokeWidth="1.5"
-              strokeLinecap="round"
-            />
-            <path
-              d="M13 4.35a2.65 2.65 0 0 1 0 5.05m1.15 2.75c2 .42 3.35 2.05 3.35 4.1"
-              stroke="currentColor"
-              strokeWidth="1.5"
-              strokeLinecap="round"
-            />
-          </svg>
-          <span>{countLabel}</span>
-        </span>
+        {showEnrollment ? (
+          <span className={styles.learners}>
+            <svg className={styles.usersIcon} viewBox="0 0 20 20" fill="none" aria-hidden="true">
+              <circle cx="7" cy="6.75" r="2.75" stroke="currentColor" strokeWidth="1.5" />
+              <path
+                d="M2.5 16.25c0-2.35 2.02-4.25 4.5-4.25s4.5 1.9 4.5 4.25"
+                stroke="currentColor"
+                strokeWidth="1.5"
+                strokeLinecap="round"
+              />
+              <path
+                d="M13 4.35a2.65 2.65 0 0 1 0 5.05m1.15 2.75c2 .42 3.35 2.05 3.35 4.1"
+                stroke="currentColor"
+                strokeWidth="1.5"
+                strokeLinecap="round"
+              />
+            </svg>
+            <span>{countLabel}</span>
+          </span>
+        ) : (
+          <span />
+        )}
         {personalStatus && (
           <span className={styles.personalStatus} data-tone={personalStatus.tone}>
             {personalStatus.label}
