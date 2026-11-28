@@ -1,4 +1,5 @@
 import { connection } from "next/server";
+import { learnerIdFromRequest } from "@/src/features/auth/learnerIdentity";
 import {
   addCourseReview,
   getCourseState,
@@ -8,17 +9,17 @@ type Context = { params: Promise<{ courseId: string }> };
 
 const messages = {
   "not-found": "Course not found",
-  "not-enrolled": "Enroll in this course before reviewing it",
-  "not-complete": "Complete the course and assessment before reviewing it",
-  duplicate: "You have already reviewed this course",
+  "not-enrolled": "Enroll in this course before submitting feedback",
+  "not-complete": "Complete this course before submitting feedback",
+  duplicate: "You have already submitted feedback for this course",
   "invalid-rating": "Rating must be a whole number from 1 to 5",
-  "invalid-comment": "Review must be 1200 characters or fewer",
+  "invalid-comment": "Feedback must be between 1 and 1200 characters",
 } as const;
 
-export async function GET(_request: Request, { params }: Context) {
+export async function GET(request: Request, { params }: Context) {
   await connection();
   const { courseId } = await params;
-  const state = await getCourseState(courseId);
+  const state = await getCourseState(courseId, learnerIdFromRequest(request));
 
   if (!state) return Response.json({ error: "Course not found" }, { status: 404 });
   return Response.json({ reviews: state.reviews, stats: state.stats });
@@ -42,6 +43,7 @@ export async function POST(request: Request, { params }: Context) {
     courseId,
     typeof body.rating === "number" ? body.rating : Number.NaN,
     typeof body.comment === "string" ? body.comment : null,
+    learnerIdFromRequest(request),
   );
 
   if (!result.ok) {

@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState, type FormEvent } from "react";
+import { learnerHeaders } from "@/src/features/auth/session";
 import type { Course } from "../courseData";
 import { EnrollmentButton } from "../CourseDetails/EnrollmentButton";
 import type { CourseStateResponse, EnrollmentState } from "../types/courseState";
@@ -28,7 +29,7 @@ export function Classroom({ course }: { course: Course }) {
   useEffect(() => {
     const controller = new AbortController();
 
-    fetch(`/api/courses/${course.id}/state`, { signal: controller.signal })
+    fetch(`/api/courses/${course.id}/state`, { signal: controller.signal, headers: learnerHeaders() })
       .then((response) => (response.ok ? response.json() as Promise<CourseStateResponse> : Promise.reject()))
       .then((state) => {
         setEnrollment(state.enrollment);
@@ -52,7 +53,7 @@ export function Classroom({ course }: { course: Course }) {
   async function persist(viewedCount: number, assessmentCompleted: boolean) {
     const response = await fetch(`/api/courses/${course.id}/progress`, {
       method: "POST",
-      headers: { "content-type": "application/json" },
+      headers: learnerHeaders({ "content-type": "application/json" }),
       body: JSON.stringify({ viewed: viewedCount, assessmentCompleted }),
     });
     const payload = (await response.json()) as CourseStateResponse & { error?: string };

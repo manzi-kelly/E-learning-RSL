@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useState, type FormEvent } from "react";
-import { useStudentSession } from "@/src/features/auth/session";
+import { learnerHeaders, useStudentSession } from "@/src/features/auth/session";
 import type { Course } from "../courseData";
 import type { CourseDiscussion, EnrollmentState } from "../types/courseState";
 import styles from "./CourseDetails.module.css";
@@ -32,7 +32,7 @@ export function CourseDiscussions({
     try {
       const response = await fetch(`/api/courses/${encodeURIComponent(course.id)}/discussions`, {
         method: "POST",
-        headers: { "content-type": "application/json" },
+        headers: learnerHeaders({ "content-type": "application/json" }),
         body: JSON.stringify({ author: session?.email ?? "Learner", message }),
       });
       const payload = (await response.json()) as { discussion?: CourseDiscussion; error?: string };

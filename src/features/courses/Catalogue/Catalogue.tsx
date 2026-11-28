@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { learnerHeaders } from "@/src/features/auth/session";
 import { CourseCard, type CourseEnrollmentView } from "../CourseCard/CourseCard";
 import { courses as catalogCourses, type Course } from "../courseData";
 import type { CourseStateResponse, CourseStats, EnrollmentState } from "../types/courseState";
@@ -85,6 +86,7 @@ export function Catalogue() {
         try {
           const response = await fetch(`/api/courses/${course.id}/state`, {
             signal: controller.signal,
+            headers: learnerHeaders(),
           });
           if (!response.ok) return [course.id, undefined] as const;
 

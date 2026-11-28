@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useState, type FormEvent } from "react";
+import { learnerHeaders } from "@/src/features/auth/session";
 import { assessmentQuestions, scoreAssessment } from "@/src/features/courses/assessmentData";
 import type { CourseStateResponse } from "@/src/features/courses/types/courseState";
 import { useStudentRecords } from "../useStudentRecords";
@@ -63,9 +64,9 @@ export default function Assessment() {
     try {
       const response = await fetch(`/api/courses/${selected.course.id}/progress`, {
         method: "POST",
-        headers: { "content-type": "application/json" },
+        headers: learnerHeaders({ "content-type": "application/json" }),
         body: JSON.stringify({
-          viewed: selected.enrollment.completed,
+          viewed: selected.enrollment.completedModules,
           currentModule: selected.enrollment.lastModule,
           assessmentCompleted: true,
         }),
@@ -174,7 +175,7 @@ export default function Assessment() {
                     <button type="submit" className={styles.primary} disabled={saving}>
                       {saving ? "Saving…" : "Submit assessment"}
                     </button>
-                    <Link className={styles.secondary} href={`/student?course=${selected.course.id}`}>
+                    <Link className={styles.secondary} href={`/learn/${encodeURIComponent(selected.course.id)}`}>
                       Back to lesson
                     </Link>
                   </div>

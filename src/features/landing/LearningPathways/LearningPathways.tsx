@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { learnerHeaders } from "@/src/features/auth/session";
 import { CourseCard, type CourseEnrollmentView } from "../../courses/CourseCard/CourseCard";
 import { courses } from "../../courses/courseData";
 import type { CourseStateResponse, CourseStats, EnrollmentState } from "../../courses/types/courseState";
@@ -38,6 +39,7 @@ export default function LearningPathways() {
         try {
           const response = await fetch(`/api/courses/${course.id}/state`, {
             signal: controller.signal,
+            headers: learnerHeaders(),
           });
           if (!response.ok) return [course.id, undefined] as const;
 

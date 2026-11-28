@@ -1,4 +1,5 @@
 import { connection } from "next/server";
+import { learnerIdFromRequest } from "@/src/features/auth/learnerIdentity";
 import { findCourse } from "@/src/features/courses/courseData";
 import {
   addCourseDiscussion,
@@ -14,7 +15,7 @@ const messages = {
   "invalid-message": "Enter a discussion message of 1200 characters or fewer",
 } as const;
 
-export async function GET(_request: Request, { params }: Context) {
+export async function GET(request: Request, { params }: Context) {
   await connection();
   const { courseId } = await params;
   const discussions = await getCourseDiscussions(courseId);
@@ -39,6 +40,7 @@ export async function POST(request: Request, { params }: Context) {
     course.id,
     typeof body.author === "string" ? body.author : "",
     typeof body.message === "string" ? body.message : "",
+    learnerIdFromRequest(request),
   );
 
   if (!result.ok) {

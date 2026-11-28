@@ -1,9 +1,10 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { LEARNER_HEADER } from "./learnerIdentity";
 
 const SESSION_KEY = "rsl-student-session";
-const SESSION_EVENT = "rsl-student-session-change";
+export const SESSION_EVENT = "rsl-student-session-change";
 
 export type StudentSession = {
   email: string;
@@ -11,7 +12,8 @@ export type StudentSession = {
   signedInAt: string;
 };
 
-function readSession(): StudentSession | null {
+export function getStudentSession(): StudentSession | null {
+  if (typeof window === "undefined") return null;
   try {
     const raw = window.localStorage.getItem(SESSION_KEY);
     if (!raw) return null;
@@ -43,7 +45,7 @@ export function useStudentSession(): { signedIn: boolean; session: StudentSessio
   const [session, setSession] = useState<StudentSession | null>(null);
 
   useEffect(() => {
-    const sync = () => setSession(readSession());
+    const sync = () => setSession(getStudentSession());
     sync();
     window.addEventListener(SESSION_EVENT, sync);
     window.addEventListener("storage", sync);
@@ -54,6 +56,17 @@ export function useStudentSession(): { signedIn: boolean; session: StudentSessio
   }, []);
 
   return { signedIn: session !== null, session };
+}
+
+/**
+ * Adds the signed-in learner to a course API request. The header is advisory
+ * for this preview store; authorization stays in the existing API routes.
+ */
+export function learnerHeaders(extra?: HeadersInit): HeadersInit {
+  const headers = new Headers(extra);
+  const email = getStudentSession()?.email;
+  if (email) headers.set(LEARNER_HEADER, email);
+  return headers;
 }
 
 /** Only allow internal paths from the `next` query parameter. */

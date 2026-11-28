@@ -3,9 +3,18 @@ import type { Course, CourseId } from "../courseData";
 export type EnrollmentState = {
   enrolled: boolean;
   enrolledAt: string | null;
+  /** Module counts, retained for the existing curriculum and assessment views. */
   completed: number;
   total: number;
   lastModule: number;
+  /** Activity counts and IDs drive course progress across the student workspace. */
+  completedActivities: number;
+  totalActivities: number;
+  completedActivityIds: readonly string[];
+  /** Last activity the learner opened or completed, used to resume a course. */
+  lastActivity: string | null;
+  completedModules: number;
+  totalModules: number;
   assessmentCompleted: boolean;
   completedAll: boolean;
   hasReviewed: boolean;
@@ -16,6 +25,8 @@ export type CourseReview = {
   id: string;
   courseId: CourseId;
   learner: string;
+  /** Present on new reviews so each student's review state stays independent. */
+  learnerId?: string;
   rating: number;
   comment: string | null;
   createdAt: string;

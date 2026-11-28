@@ -1,3 +1,4 @@
+import { learnerIdFromRequest } from "@/src/features/auth/learnerIdentity";
 import { updateCourseProgress } from "@/src/features/courses/server/courseStateStore";
 
 type Context = { params: Promise<{ courseId: string }> };
@@ -11,7 +12,12 @@ const messages = {
 export async function POST(request: Request, { params }: Context) {
   const { courseId } = await params;
 
-  let body: { viewed?: unknown; assessmentCompleted?: unknown; currentModule?: unknown };
+  let body: {
+    viewed?: unknown;
+    assessmentCompleted?: unknown;
+    currentModule?: unknown;
+    currentActivity?: unknown;
+  };
   try {
     body = (await request.json()) as typeof body;
   } catch {
@@ -22,7 +28,11 @@ export async function POST(request: Request, { params }: Context) {
     courseId,
     typeof body.viewed === "number" ? body.viewed : Number.NaN,
     body.assessmentCompleted === true,
-    typeof body.currentModule === "number" ? body.currentModule : undefined,
+    {
+      currentModule: typeof body.currentModule === "number" ? body.currentModule : undefined,
+      currentActivity: typeof body.currentActivity === "string" ? body.currentActivity : undefined,
+      learnerId: learnerIdFromRequest(request),
+    },
   );
 
   if (!result.ok) {

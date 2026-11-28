@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { useStudentSession } from "@/src/features/auth/session";
+import { learnerHeaders, useStudentSession } from "@/src/features/auth/session";
 import type { Course } from "../courseData";
 import type { CourseStateResponse, EnrollmentState } from "../types/courseState";
 import styles from "./CourseDetails.module.css";
@@ -23,7 +23,7 @@ export function CourseEnrollment({
   const [error, setError] = useState("");
 
   const courseHref = `/courses/${encodeURIComponent(course.id)}`;
-  const classroomHref = `/student?course=${encodeURIComponent(course.id)}`;
+  const classroomHref = `/learn/${encodeURIComponent(course.id)}`;
 
   async function enroll() {
     setPending(true);
@@ -32,7 +32,7 @@ export function CourseEnrollment({
     try {
       const response = await fetch(`/api/courses/${encodeURIComponent(course.id)}/enrollment`, {
         method: "POST",
-        headers: { "content-type": "application/json" },
+        headers: learnerHeaders({ "content-type": "application/json" }),
         body: "{}",
       });
       const payload = (await response.json()) as CourseStateResponse & {
@@ -82,8 +82,8 @@ export function CourseEnrollment({
           <span aria-hidden="true">↗</span>
         </Link>
         <p className={styles.enrollmentNote}>
-          Opens <strong>{course.title}</strong> in your dashboard · {enrollment.completed} of{" "}
-          {enrollment.total} modules complete.
+          Opens <strong>{course.title}</strong> in the learning view · {enrollment.completedActivities} of{" "}
+          {enrollment.totalActivities} activities complete.
         </p>
       </div>
     );
@@ -110,7 +110,7 @@ export function CourseEnrollment({
       <button className={styles.primaryButton} type="button" onClick={enroll} disabled={pending}>
         {pending ? "Enrolling…" : "Enroll now"} {!pending && <span aria-hidden="true">↗</span>}
       </button>
-      <p className={styles.enrollmentNote}>Free course · opens in your student dashboard after enrollment.</p>
+      <p className={styles.enrollmentNote}>Free course · opens the lessons after enrollment.</p>
       {error && <p className={styles.error} role="alert">{error}</p>}
     </div>
   );

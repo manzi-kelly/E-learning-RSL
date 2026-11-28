@@ -1,7 +1,7 @@
 import { redirect } from "next/navigation";
 
-/** The former standalone classroom step now opens inside the student dashboard. */
+/** The learning view now lives outside the dashboard and public site chrome. */
 export default async function LearnPage({ params }: PageProps<"/courses/[courseId]/learn">) {
   const { courseId } = await params;
-  redirect(`/student?course=${encodeURIComponent(courseId)}`);
+  redirect(`/learn/${encodeURIComponent(courseId)}`);
 }

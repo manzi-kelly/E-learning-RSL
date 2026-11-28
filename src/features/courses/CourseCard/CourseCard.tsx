@@ -29,6 +29,7 @@ export function CourseCard({
     course.description?.trim() ||
     "No course description is available yet.";
   const price = course.price?.trim();
+  const href = `/courses/${encodeURIComponent(course.id)}`;
 
   const countLabel =
     enrollmentCount === undefined
@@ -38,7 +39,7 @@ export function CourseCard({
         : `${enrollmentCount.toLocaleString()} enrolled`;
 
   return (
-    <Link className={styles.card} href={`/courses/${course.id}`}>
+    <Link className={styles.card} href={href}>
       <div className={styles.media}>
         {course.thumbnail ? (
           <Image
@@ -92,7 +93,9 @@ export function CourseCard({
             {personalStatus.label}
           </span>
         )}
-        <span className={styles.srOnly}>View course details</span>
+        <span className={styles.srOnly}>
+          {personalStatus ? "View course details and continue learning" : "View course details"}
+        </span>
       </div>
     </Link>
   );

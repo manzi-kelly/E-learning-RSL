@@ -1,18 +1,18 @@
 "use client";
 
 import Link from "next/link";
-import { percent, useStudentRecords } from "../useStudentRecords";
+import { isCourseCompleted, progressPercent, useStudentRecords } from "../useStudentRecords";
 import ui from "../LearningContent.module.css";
 import styles from "./LearningProgress.module.css";
 
 export default function LearningProgress() {
   const { records, loading, error } = useStudentRecords();
 
-  const totalSteps = records.reduce((sum, record) => sum + record.enrollment.total, 0);
-  const completedSteps = records.reduce((sum, record) => sum + record.enrollment.completed, 0);
+  const totalSteps = records.reduce((sum, record) => sum + record.enrollment.totalActivities, 0);
+  const completedSteps = records.reduce((sum, record) => sum + record.enrollment.completedActivities, 0);
   const remainingSteps = Math.max(totalSteps - completedSteps, 0);
-  const overall = percent(completedSteps, totalSteps);
-  const inProgress = records.filter((record) => record.enrollment.completed < record.enrollment.total).length;
+  const overall = progressPercent({ completedActivities: completedSteps, totalActivities: totalSteps });
+  const inProgress = records.filter((record) => !isCourseCompleted(record.enrollment)).length;
 
   return (
     <div className={ui.page}>
@@ -40,13 +40,13 @@ export default function LearningProgress() {
             <dd className={styles.statValue}>{inProgress}</dd>
           </div>
           <div className={styles.stat}>
-            <dt>Steps completed</dt>
+            <dt>Activities completed</dt>
             <dd className={styles.statValue}>
               {completedSteps} <span className={styles.statOf}>of {totalSteps}</span>
             </dd>
           </div>
           <div className={styles.stat}>
-            <dt>Steps remaining</dt>
+            <dt>Activities remaining</dt>
             <dd className={styles.statValue}>{remainingSteps}</dd>
           </div>
         </dl>
@@ -54,9 +54,9 @@ export default function LearningProgress() {
 
       <ul role="list" className={`${ui.rows} ${styles.list}`}>
         {records.map(({ course, enrollment }) => {
-          const pct = percent(enrollment.completed, enrollment.total);
-          const remaining = Math.max(enrollment.total - enrollment.completed, 0);
-          const isDone = remaining === 0;
+          const pct = progressPercent(enrollment);
+          const remaining = Math.max(enrollment.totalActivities - enrollment.completedActivities, 0);
+          const isDone = isCourseCompleted(enrollment);
           const progressId = `student-progress-${course.id}`;
 
           return (
@@ -70,14 +70,14 @@ export default function LearningProgress() {
 
               <div className={styles.progressBlock}>
                 <label htmlFor={progressId}>
-                  {enrollment.completed} of {enrollment.total} steps completed
+                  {enrollment.completedActivities} of {enrollment.totalActivities} activities completed
                 </label>
                 <div className={styles.progressRow}>
                   <progress
                     id={progressId}
                     className={`${ui.progress} ${styles.bar}`}
-                    value={enrollment.completed}
-                    max={enrollment.total}
+                    value={enrollment.completedActivities}
+                    max={enrollment.totalActivities}
                   />
                   <span className={styles.pct} aria-hidden="true">
                     {pct}%
@@ -88,7 +88,7 @@ export default function LearningProgress() {
               <dl className={styles.meta}>
                 <div>
                   <dt>Remaining</dt>
-                  <dd>{remaining} steps</dd>
+                  <dd>{remaining} activities</dd>
                 </div>
                 <div>
                   <dt>Assessment</dt>
@@ -98,7 +98,7 @@ export default function LearningProgress() {
 
               <Link
                 className={`${ui.link} ${styles.action}`}
-                href={`/student?course=${course.id}`}
+                href={`/learn/${encodeURIComponent(course.id)}`}
                 aria-label={`Open lesson: ${course.title}`}
               >
                 Open lesson

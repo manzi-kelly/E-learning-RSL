@@ -472,18 +472,16 @@
   text-transform: uppercase;
 }
 
-/* ---------- Discussions and reviews ---------- */
+/* ---------- Discussions and feedback ---------- */
 
-.discussionList,
-.reviewList {
+.discussionList {
   display: grid;
   gap: .6rem;
   margin: 1rem 0 0;
   padding: 0;
   list-style: none;
 }
-.discussionItem,
-.reviewItem {
+.discussionItem {
   padding: .8rem 1rem;
   border: 1px solid var(--line);
   border-radius: .7rem;
@@ -499,27 +497,6 @@
 .discussionAuthor { font-weight: 740; }
 .discussionDate { color: var(--muted); }
 .discussionMessage { margin: .4rem 0 0; line-height: 1.55; white-space: pre-wrap; }
-
-.reviewSummary {
-  display: flex;
-  flex-wrap: wrap;
-  gap: .4rem .75rem;
-  align-items: center;
-  margin-top: .75rem;
-}
-.stars { display: inline-flex; gap: .1rem; font-size: .9rem; letter-spacing: .05em; }
-.starOn { color: #b97813; }
-.starOff { color: var(--line); }
-.reviewAverage { color: var(--muted); font-size: .82rem; }
-.reviewTop {
-  display: flex;
-  flex-wrap: wrap;
-  gap: .5rem .9rem;
-  align-items: center;
-  justify-content: space-between;
-}
-.reviewDate { margin: .2rem 0 0; color: var(--muted); font-size: .72rem; }
-.reviewComment { margin: .45rem 0 0; line-height: 1.55; }
 
 .form {
   display: grid;

@@ -2,17 +2,17 @@
 
 import Link from "next/link";
 import { studentName } from "../data/mockStudentData";
-import { percent, useStudentRecords } from "../useStudentRecords";
+import { isCourseCompleted, progressPercent, useStudentRecords } from "../useStudentRecords";
 import ui from "../LearningContent.module.css";
 import styles from "./Overview.module.css";
 
 export default function Overview() {
   const { records, loading, error } = useStudentRecords();
 
-  const next = records.find((record) => record.enrollment.completed < record.enrollment.total);
-  const completed = records.reduce((sum, record) => sum + record.enrollment.completed, 0);
-  const total = records.reduce((sum, record) => sum + record.enrollment.total, 0);
-  const overall = percent(completed, total);
+  const next = records.find((record) => !isCourseCompleted(record.enrollment));
+  const completed = records.reduce((sum, record) => sum + record.enrollment.completedActivities, 0);
+  const total = records.reduce((sum, record) => sum + record.enrollment.totalActivities, 0);
+  const overall = progressPercent({ completedActivities: completed, totalActivities: total });
 
   return (
     <div className={ui.page}>
@@ -28,7 +28,7 @@ export default function Overview() {
           <dd>{records.length}</dd>
         </div>
         <div>
-          <dt>Lesson steps completed</dt>
+          <dt>Activities completed</dt>
           <dd>
             {completed} of {total}
           </dd>
@@ -60,20 +60,23 @@ export default function Overview() {
           <div className={styles.next}>
             <div className={styles.nextBody}>
               <h3>{next.course.title}</h3>
-              <p>{next.enrollment.total - next.enrollment.completed} steps remaining.</p>
+              <p>
+                {Math.max(next.enrollment.totalActivities - next.enrollment.completedActivities, 0)} activities
+                remaining.
+              </p>
               <label htmlFor="next-progress">
-                {next.enrollment.completed} of {next.enrollment.total} steps completed
+                {next.enrollment.completedActivities} of {next.enrollment.totalActivities} activities completed
               </label>
               <progress
                 id="next-progress"
                 className={`${ui.progress} ${styles.bar}`}
-                value={next.enrollment.completed}
-                max={next.enrollment.total}
+                value={next.enrollment.completedActivities}
+                max={next.enrollment.totalActivities}
               />
             </div>
             <Link
               className={`${ui.link} ${styles.primary}`}
-              href={`/student?course=${next.course.id}`}
+              href={`/learn/${encodeURIComponent(next.course.id)}`}
             >
               Open lesson <span aria-hidden="true">↗</span>
             </Link>

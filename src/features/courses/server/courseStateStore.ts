@@ -1,5 +1,7 @@
 import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
 import { join } from "node:path";
+import { DEMO_LEARNER_ID } from "@/src/features/auth/learnerIdentity";
+import { courseActivities, findCourseActivity } from "../activityData";
 import { activityCount, courses, findCourse, type Course, type CourseId } from "../courseData";
 import { learningRecords, studentName } from "@/src/features/student/data/mockStudentData";
 import type { StudentCourseRecord } from "@/src/features/student/types/student";
@@ -10,17 +12,20 @@ import type {
   EnrollmentState,
 } from "../types/courseState";
 
-const DEMO_LEARNER_ID = "sample-student-02";
 const DATA_DIRECTORY = join(process.cwd(), ".data");
 const STORE_PATH = join(DATA_DIRECTORY, "course-experience.json");
 
 type StoredEnrollment = {
   enrolled: boolean;
   enrolledAt: string | null;
+  /** Module count, retained for existing curriculum/assessment callers. */
   completed: number;
   total: number;
   lastModule: number;
   assessmentCompleted: boolean;
+  /** Activity IDs; optional so existing store files are migrated on read. */
+  completedActivities?: string[];
+  lastActivity?: string | null;
 };
 
 type Store = {
@@ -30,18 +35,96 @@ type Store = {
   discussions: CourseDiscussion[];
 };
 
+function clamp(value: number, min: number, max: number): number {
+  return Math.min(Math.max(value, min), Math.max(min, max));
+}
+
+/** A module is complete when each of its existing activities is complete. */
+function fullyCompletedModuleCount(course: Course, completedIds: Iterable<string>): number {
+  const ids = new Set(completedIds);
+  return course.modules.reduce(
+    (total, module) =>
+      total + (module.lessons.length > 0 && module.lessons.every((lesson) => ids.has(lesson.id)) ? 1 : 0),
+    0,
+  );
+}
+
+/** Fills in activity state for records written before activity tracking existed. */
+function normalizeStoredEnrollment(
+  record: Partial<StoredEnrollment> | undefined,
+  course: Course,
+): StoredEnrollment {
+  const total = course.modules.length;
+  const activities = courseActivities(course);
+  const activityIds = activities.map((activity) => activity.id);
+  const storedModules = Number.isInteger(record?.completed) ? (record?.completed as number) : 0;
+  const moduleCount = clamp(storedModules, 0, total);
+
+  const storedActivityIds = Array.isArray(record?.completedActivities)
+    ? (record.completedActivities as string[]).filter(
+        (id): id is string => typeof id === "string" && activityIds.includes(id),
+      )
+    : activities.filter((activity) => activity.moduleIndex < moduleCount).map((activity) => activity.id);
+
+  const completedActivities = Array.from(new Set(storedActivityIds));
+  const lastActivity =
+    typeof record?.lastActivity === "string" && activityIds.includes(record.lastActivity)
+      ? record.lastActivity
+      : null;
+
+  return {
+    enrolled: Boolean(record?.enrolled),
+    enrolledAt: typeof record?.enrolledAt === "string" ? record.enrolledAt : null,
+    completed: Math.max(moduleCount, fullyCompletedModuleCount(course, completedActivities)),
+    total,
+    lastModule: clamp(Number.isInteger(record?.lastModule) ? (record?.lastModule as number) : 0, 0, total - 1),
+    assessmentCompleted: Boolean(record?.assessmentCompleted),
+    completedActivities,
+    lastActivity,
+  };
+}
+
+function normalizeStore(parsed: Store): Store {
+  const enrollments: Store["enrollments"] = {};
+
+  for (const [courseId, byLearner] of Object.entries(parsed.enrollments ?? {})) {
+    const course = findCourse(courseId);
+    if (!course || !byLearner) continue;
+
+    enrollments[course.id] = Object.fromEntries(
+      Object.entries(byLearner).map(([learnerId, record]) => [
+        learnerId,
+        normalizeStoredEnrollment(record, course),
+      ]),
+    );
+  }
+
+  return {
+    enrollments,
+    reviews: Array.isArray(parsed.reviews) ? parsed.reviews : [],
+    discussions: Array.isArray(parsed.discussions) ? parsed.discussions : [],
+  };
+}
+
 function createSeedStore(): Store {
   const enrollments: Store["enrollments"] = {};
 
   for (const record of learningRecords) {
+    const activities = courseActivities(record.course).filter(
+      (activity) => activity.moduleIndex < record.completed,
+    );
     enrollments[record.courseId] = {
       [DEMO_LEARNER_ID]: {
         enrolled: true,
         enrolledAt: null,
         completed: record.completed,
         total: record.total,
-        lastModule: Math.min(Math.max(record.completed - 1, 0), Math.max(record.total - 1, 0)),
+        lastModule: clamp(record.completed - 1, 0, Math.max(record.total - 1, 0)),
         assessmentCompleted: record.assessment !== "Not started",
+        completedActivities: activities.map((activity) => activity.id),
+        lastActivity: courseActivities(record.course).find(
+          (activity) => activity.moduleIndex >= record.completed,
+        )?.id ?? null,
       },
     };
   }
@@ -54,11 +137,7 @@ async function readStore(): Promise<Store> {
     const contents = await readFile(STORE_PATH, "utf8");
     const parsed = JSON.parse(contents) as Store;
     if (!parsed || typeof parsed !== "object") return createSeedStore();
-    return {
-      enrollments: parsed.enrollments ?? {},
-      reviews: Array.isArray(parsed.reviews) ? parsed.reviews : [],
-      discussions: Array.isArray(parsed.discussions) ? parsed.discussions : [],
-    };
+    return normalizeStore(parsed);
   } catch {
     return createSeedStore();
   }
@@ -97,29 +176,44 @@ function emptyEnrollment(course: Course): StoredEnrollment {
     total: course.modules.length,
     lastModule: 0,
     assessmentCompleted: false,
+    completedActivities: [],
+    lastActivity: null,
   };
 }
 
-function buildState(course: Course, store: Store): CourseStateResponse {
-  const stored = store.enrollments[course.id]?.[DEMO_LEARNER_ID];
-  const enrollmentRecord = stored ?? emptyEnrollment(course);
-  const total = enrollmentRecord.total || course.modules.length;
+function buildState(course: Course, store: Store, learnerId: string): CourseStateResponse {
+  const enrollmentRecord = normalizeStoredEnrollment(store.enrollments[course.id]?.[learnerId], course);
+  const activities = courseActivities(course);
+  const activityIds = activities.map((activity) => activity.id);
+  const completedActivityIds = enrollmentRecord.completedActivities ?? [];
   const reviews = store.reviews
     .filter((review) => review.courseId === course.id)
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
-  const hasReviewed = reviews.some((review) => review.learner === studentName);
-  const completedAll = enrollmentRecord.enrolled && enrollmentRecord.completed >= total;
+  const hasReviewed = reviews.some((review) =>
+    review.learnerId ? review.learnerId === learnerId : review.learner === studentName && learnerId === DEMO_LEARNER_ID,
+  );
+  const completedAll =
+    enrollmentRecord.enrolled && activityIds.length > 0 && completedActivityIds.length >= activityIds.length;
 
   const enrollment: EnrollmentState = {
     enrolled: enrollmentRecord.enrolled,
     enrolledAt: enrollmentRecord.enrolledAt,
-    completed: Math.min(enrollmentRecord.completed, total),
-    total,
-    lastModule: Math.min(Math.max(enrollmentRecord.lastModule ?? 0, 0), Math.max(total - 1, 0)),
+    completed: Math.min(enrollmentRecord.completed, course.modules.length),
+    total: course.modules.length,
+    lastModule: clamp(enrollmentRecord.lastModule, 0, Math.max(course.modules.length - 1, 0)),
+    completedActivities: completedActivityIds.length,
+    totalActivities: activityIds.length,
+    completedActivityIds,
+    lastActivity:
+      enrollmentRecord.lastActivity && activityIds.includes(enrollmentRecord.lastActivity)
+        ? enrollmentRecord.lastActivity
+        : null,
+    completedModules: Math.min(enrollmentRecord.completed, course.modules.length),
+    totalModules: course.modules.length,
     assessmentCompleted: enrollmentRecord.assessmentCompleted,
     completedAll,
     hasReviewed,
-    canReview: completedAll && enrollmentRecord.assessmentCompleted && !hasReviewed,
+    canReview: completedAll && !hasReviewed,
   };
 
   const averageRating = reviews.length
@@ -143,52 +237,64 @@ function isEnrolled(record: StoredEnrollment | undefined): record is StoredEnrol
   return Boolean(record?.enrolled);
 }
 
-export async function getCourseState(courseId: string): Promise<CourseStateResponse | null> {
+export async function getCourseState(
+  courseId: string,
+  learnerId: string = DEMO_LEARNER_ID,
+): Promise<CourseStateResponse | null> {
   const course = findCourse(courseId);
   if (!course) return null;
   const store = await readStore();
-  return buildState(course, store);
+  return buildState(course, store, learnerId);
 }
 
-/** All courses enrolled by the demo learner, for the student dashboard. */
-export async function getStudentCourseRecords(): Promise<StudentCourseRecord[]> {
+/** All courses enrolled by one learner, for the student dashboard. */
+export async function getStudentCourseRecords(
+  learnerId: string = DEMO_LEARNER_ID,
+): Promise<StudentCourseRecord[]> {
   const store = await readStore();
 
   return courses
-    .filter((course) => Boolean(store.enrollments[course.id]?.[DEMO_LEARNER_ID]?.enrolled))
-    .map((course) => ({ course, enrollment: buildState(course, store).enrollment }))
+    .filter((course) => Boolean(store.enrollments[course.id]?.[learnerId]?.enrolled))
+    .map((course) => ({ course, enrollment: buildState(course, store, learnerId).enrollment }))
     .sort((a, b) =>
       (b.enrollment.enrolledAt ?? "").localeCompare(a.enrollment.enrolledAt ?? "") ||
       a.course.title.localeCompare(b.course.title),
     );
 }
 
-export async function enrollInCourse(courseId: string): Promise<CourseStateResponse | null> {
+export async function enrollInCourse(
+  courseId: string,
+  learnerId: string = DEMO_LEARNER_ID,
+): Promise<CourseStateResponse | null> {
   const course = findCourse(courseId);
   if (!course) return null;
 
   return withStore((store) => {
     const byLearner = store.enrollments[course.id] ?? {};
-    if (!isEnrolled(byLearner[DEMO_LEARNER_ID])) {
-      byLearner[DEMO_LEARNER_ID] = {
+    if (!isEnrolled(byLearner[learnerId])) {
+      byLearner[learnerId] = {
+        ...emptyEnrollment(course),
         enrolled: true,
         enrolledAt: new Date().toISOString(),
-        completed: 0,
-        total: course.modules.length,
-        lastModule: 0,
-        assessmentCompleted: false,
       };
       store.enrollments[course.id] = byLearner;
     }
-    return buildState(course, store);
+    return buildState(course, store, learnerId);
   });
 }
+
+export type ProgressUpdate = {
+  currentModule?: number;
+  /** Records where the learner stopped without marking the activity complete. */
+  currentActivity?: string;
+  learnerId?: string;
+};
 
 export async function updateCourseProgress(
   courseId: string,
   viewed: number,
   assessmentCompleted: boolean,
-  currentModule?: number,
+  { currentModule, currentActivity, learnerId = DEMO_LEARNER_ID }: ProgressUpdate = {},
 ): Promise<
   | { ok: true; state: CourseStateResponse }
   | { ok: false; reason: "not-found" | "not-enrolled" | "invalid-progress" }
@@ -204,20 +310,69 @@ export async function updateCourseProgress(
   ) {
     return { ok: false, reason: "invalid-progress" };
   }
+  if (currentActivity !== undefined && !findCourseActivity(course, currentActivity)) {
+    return { ok: false, reason: "invalid-progress" };
+  }
 
   return withStore((store) => {
     const byLearner = store.enrollments[course.id] ?? {};
-    const record = byLearner[DEMO_LEARNER_ID];
+    const record = byLearner[learnerId];
     if (!isEnrolled(record)) return { ok: false, reason: "not-enrolled" } as const;
 
-    record.completed = Math.max(record.completed, viewed);
+    const ids = new Set(record.completedActivities ?? []);
+    // Legacy callers mark a whole module complete when they move past it.
+    if (viewed > record.completed) {
+      for (const activity of courseActivities(course)) {
+        if (activity.moduleIndex >= record.completed && activity.moduleIndex < viewed) {
+          ids.add(activity.id);
+        }
+      }
+    }
+
+    record.completedActivities = [...ids];
+    record.completed = Math.max(record.completed, viewed, fullyCompletedModuleCount(course, ids));
     record.total = course.modules.length;
     record.lastModule =
-      currentModule ?? Math.min(Math.max(viewed - 1, 0), Math.max(course.modules.length - 1, 0));
+      currentModule ?? clamp(viewed - 1, 0, Math.max(course.modules.length - 1, 0));
+    if (currentActivity !== undefined) record.lastActivity = currentActivity;
     record.assessmentCompleted = record.assessmentCompleted || assessmentCompleted;
     store.enrollments[course.id] = byLearner;
 
-    return { ok: true, state: buildState(course, store) } as const;
+    return { ok: true, state: buildState(course, store, learnerId) } as const;
+  });
+}
+
+/**
+ * Marks one existing activity complete. The operation is idempotent: opening
+ * or re-completing an activity never creates a second completion record.
+ */
+export async function completeCourseActivity(
+  courseId: string,
+  activityId: string,
+  learnerId: string = DEMO_LEARNER_ID,
+): Promise<
+  | { ok: true; state: CourseStateResponse }
+  | { ok: false; reason: "not-found" | "invalid-activity" | "not-enrolled" }
+> {
+  const course = findCourse(courseId);
+  if (!course) return { ok: false, reason: "not-found" };
+  const activity = findCourseActivity(course, activityId);
+  if (!activity) return { ok: false, reason: "invalid-activity" };
+
+  return withStore((store) => {
+    const byLearner = store.enrollments[course.id] ?? {};
+    const record = byLearner[learnerId];
+    if (!isEnrolled(record)) return { ok: false, reason: "not-enrolled" } as const;
+
+    const ids = new Set(record.completedActivities ?? []);
+    ids.add(activity.id);
+    record.completedActivities = [...ids];
+    record.lastActivity = activity.id;
+    record.lastModule = activity.moduleIndex;
+    record.completed = Math.max(record.completed, fullyCompletedModuleCount(course, ids));
+    store.enrollments[course.id] = byLearner;
+
+    return { ok: true, state: buildState(course, store, learnerId) } as const;
   });
 }
 
@@ -225,6 +380,7 @@ export async function addCourseReview(
   courseId: string,
   rating: number,
   comment: string | null,
+  learnerId: string = DEMO_LEARNER_ID,
 ): Promise<
   | { ok: true; state: CourseStateResponse; review: CourseReview }
   | { ok: false; reason: "not-found" | "not-enrolled" | "not-complete" | "duplicate" | "invalid-rating" | "invalid-comment" }
@@ -234,29 +390,30 @@ export async function addCourseReview(
   if (!Number.isInteger(rating) || rating < 1 || rating > 5) {
     return { ok: false, reason: "invalid-rating" };
   }
-  if (comment !== null && comment.length > 1200) {
+  if (comment === null || !comment.trim() || comment.length > 1200) {
     return { ok: false, reason: "invalid-comment" };
   }
 
   return withStore((store) => {
-    const state = buildState(course, store);
+    const state = buildState(course, store, learnerId);
     if (!state.enrollment.enrolled) return { ok: false, reason: "not-enrolled" } as const;
-    if (!state.enrollment.completedAll || !state.enrollment.assessmentCompleted) {
+    if (!state.enrollment.completedAll) {
       return { ok: false, reason: "not-complete" } as const;
     }
     if (state.enrollment.hasReviewed) return { ok: false, reason: "duplicate" } as const;
 
     const review: CourseReview = {
-      id: `review-${course.id}-${DEMO_LEARNER_ID}`,
+      id: `review-${course.id}-${learnerId}`,
       courseId: course.id,
       learner: studentName,
+      learnerId,
       rating,
       comment: comment?.trim() ? comment.trim() : null,
       createdAt: new Date().toISOString(),
     };
     store.reviews.push(review);
 
-    return { ok: true, state: buildState(course, store), review } as const;
+    return { ok: true, state: buildState(course, store, learnerId), review } as const;
   });
 }
 
@@ -275,6 +432,7 @@ export async function addCourseDiscussion(
   courseIdOrSlug: string,
   author: string,
   message: string,
+  learnerId: string = DEMO_LEARNER_ID,
 ): Promise<
   | { ok: true; discussion: CourseDiscussion }
   | { ok: false; reason: "not-found" | "not-enrolled" | "invalid-author" | "invalid-message" }
@@ -288,7 +446,7 @@ export async function addCourseDiscussion(
   if (!cleanMessage || cleanMessage.length > 1200) return { ok: false, reason: "invalid-message" };
 
   return withStore((store) => {
-    if (!store.enrollments[course.id]?.[DEMO_LEARNER_ID]?.enrolled) {
+    if (!store.enrollments[course.id]?.[learnerId]?.enrolled) {
       return { ok: false, reason: "not-enrolled" } as const;
     }
 

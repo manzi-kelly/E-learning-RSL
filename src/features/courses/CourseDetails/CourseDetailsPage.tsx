@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
+import { learnerHeaders } from "@/src/features/auth/session";
 import type {
   CourseDetailsResponse,
   CourseDiscussion,
@@ -32,7 +33,10 @@ export function CourseDetailsPage({ courseId }: { courseId: string }) {
 
   useEffect(() => {
     const controller = new AbortController();
-    fetch(`/api/courses/${encodeURIComponent(courseId)}`, { signal: controller.signal })
+    fetch(`/api/courses/${encodeURIComponent(courseId)}`, {
+      signal: controller.signal,
+      headers: learnerHeaders(),
+    })
       .then(async (response) => {
         if (response.status === 404) return { kind: "missing" } as const;
         if (!response.ok) throw new Error("We could not load this course right now.");
@@ -171,7 +175,7 @@ export function CourseDetailsPage({ courseId }: { courseId: string }) {
             key={tab}
           >
             {tab === "overview" && (
-              <CourseOverview course={course} state={state} onReviewed={applyState} />
+              <CourseOverview course={course} state={state} onSubmitted={applyState} />
             )}
             {tab === "curriculum" && (
               <CourseCurriculum course={course} enrollment={state.enrollment} />
